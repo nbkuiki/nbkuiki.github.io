@@ -1,0 +1,10 @@
+/* about.html と privacy.html（読むだけのページ）の見た目 */
+body { margin: 0; background: #f4f6f9; color: #1f2328; font: 17px/1.8 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+main { max-width: 680px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { margin: 0 0 8px; font-size: 26px; line-height: 1.4; }
+h2 { margin: 36px 0 4px; font-size: 19px; }
+p, ul { margin: 8px 0; }
+ul { padding-left: 1.3em; }
+li { margin: 6px 0; }
+a { color: #1d4ed8; }
+.sub { color: #555c66; font-size: 15px; }
