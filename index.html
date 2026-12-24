@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NB区域</title>
+<!-- この場所はだれでも見られる。町の名前・シートの場所・GASの住所・鍵は入れない（build.mjs が点検する） -->
+<!-- アイコンの版。差し替える時は、icons に新しいフォルダ（v3 など）を足し、下の2行の v2 だけを直す -->
+<link rel="apple-touch-icon" href="icons/v2/apple-touch-icon.png">
+<link rel="icon" href="icons/v2/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NB区域">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<!-- 通信してよい相手：自分の場所、Googleのログイン・シート・GAS、地図の配信元だけ -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://sheets.googleapis.com https://tiles.openfreemap.org https://tile.openstreetmap.org; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="lib/maplibre-5.24.1/maplibre-gl.css">
+<link rel="stylesheet" href="style.css?v=f7888139">
+</head>
+<body>
+
+<!-- 入口：区域を選ぶ（上が地図・下が一覧。町を選ぶと、下が番地の一覧に変わる） -->
+<section class="view on" id="vTop">
+  <div class="ehead">
+    <h1 id="eTitle">区域を選ぶ</h1>
+    <!-- 戻る（2026-12-20 08:15）：町の番地の一覧を開いているときは、見出しの「区域を選ぶ」の代わりに出す（リストの上から移した） -->
+    <button class="iback" id="backTop" hidden>‹ 町の一覧</button>
+    <div class="tabs kinds" id="kinds" role="tablist" hidden><span class="tabind" aria-hidden="true"></span>
+      <button class="tab" id="kG" role="tab">グループ区域</button>
+      <button class="tab" id="kD" role="tab">大規模</button>
+    </div>
+  </div>
+  <div class="mapbox" id="mapbox">
+    <div id="emap" class="nbmap" aria-label="区域の地図。町名を押すと寄り、下の一覧がその町の番地に変わります"></div>
+    <!-- 右上：グループ（班）の選択。担当グループのタブがないときは出さない。「全体を表示」は地図の右下（現在地ボタンの上） -->
+    <div class="gpick" id="gpick" hidden><select id="gsel" aria-label="グループを選ぶ"></select></div>
+    <!-- 左上：前回の続き（2026-12-20 08:25。画面を移る操作は左上にまとめる）。左下は権利表記、右下は全体を表示・現在地 -->
+    <button class="lastbtn" id="last" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span><small>前回の続き</small><b id="lastText"></b></span></button>
+  </div>
+  <div id="esplit" role="separator" aria-orientation="horizontal" aria-label="地図と一覧の境目。ドラッグで高さを変更" tabindex="0"></div>
+  <!-- 選んだ公園（2026-12-22 22:00）：公園リストで選んだときだけ出る。消すのは木のボタン（2026-12-23 15:22） -->
+  <div class="parkrow" id="parkRow" hidden><span id="parkName"></span><a class="navlink" id="parkNav" target="_blank" rel="noopener"></a></div>
+  <div id="escroll">
+    <div class="gbar" id="gbar" role="status" hidden><span><b id="gbarName"></b> の担当だけを表示中</span><button id="gall">すべて表示</button></div>
+    <div class="epanel" id="pTop">
+      <div class="groups" id="groups"><div class="loading">読み込み中…</div></div>
+      <button class="lgout" id="out" hidden>ログアウト</button>
+    </div>
+    <div class="epanel" id="pCho" hidden>
+      <div class="chohead">
+        <h2 id="bTitle"></h2>
+        <div class="sub" id="bSum">番地を選んでください</div>
+      </div>
+      <div class="epanel" id="bList" style="gap: 10px"></div>
+    </div>
+  </div>
+  <!-- 公園リスト（2026-12-22 22:00）：木のボタンで下から出る -->
+  <div class="pkdim" id="pkDim"></div>
+  <div class="pksheet" id="pkSheet" role="dialog" aria-modal="true" aria-labelledby="pkTitle">
+    <div class="pkhead"><span id="pkIcon"></span><h2 id="pkTitle">集合場所の公園</h2><button id="pkClose">閉じる</button></div>
+    <div class="pkgrid" id="pkGrid"></div>
+  </div>
+</section>
+
+<!-- 3段目：地図とリスト -->
+<section class="view" id="vSheet">
+  <div class="shead">
+    <button class="iback" id="backBanchi" aria-label="戻る">‹ 戻る</button>
+    <div class="stitle"><b id="sTitle"></b></div>
+    <a class="navlink" id="sNav" target="_blank" rel="noopener" aria-label="道案内（Google マップで現在地からのルート）" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l9.5 9.5-9.5 9.5L2.5 12z"/><path d="M9 14v-2.5a1.5 1.5 0 0 1 1.5-1.5H15"/><path d="M13 8l2 2-2 2"/></svg></a>
+    <label class="only"><input type="checkbox" id="only"> 未のみ</label>
+    <button class="reload" id="reload" aria-label="最新の状態に更新">↻</button>
+  </div>
+  <div id="map" class="nbmap"></div>
+  <div id="splitter" role="separator" aria-orientation="horizontal" aria-label="地図とリストの境目。ドラッグで高さを変更" tabindex="0"></div>
+  <div id="scroll"><div class="lsum" id="lsum"><span id="lsCho"></span><span class="alock" id="lsLock" hidden>オートロック</span><span id="count">読み込み中…</span><button id="foldAll" hidden></button><span class="caution" id="lsCau"></span></div><div id="list"></div><div class="msg" id="msg"></div></div>
+</section>
+
+<!-- ログイン（GitHub版だけ）。ログインしている間は出さない -->
+<section class="lg" id="vLogin" hidden>
+  <div class="lgbox">
+    <h1>NB区域アプリ</h1>
+    <p id="lgLead"></p>
+    <ul id="lgHelp" hidden>
+      <li>「このアプリは Google で確認されていません」と出たら、<b>詳細</b> →「（安全ではないページ）に移動」と進みます</li>
+      <li>スプレッドシートの許可に<b>チェック</b>を入れてから、続けます</li>
+    </ul>
+    <button id="lgGo">Googleでログイン</button>
+    <button id="lgAlt" class="alt" hidden>別のアカウントにする</button>
+    <p id="lgNote" role="status"></p>
+  </div>
+</section>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/maplib.js?v=9f1860d5"></script>
+<script src="js/net.js?v=a2158135"></script>
+<script src="js/rules.js?v=f3fe2f8b"></script>
+<script src="js/server.js?v=7cc1f532"></script>
+<script src="js/common.js?v=e57dce57"></script>
+<script src="js/entry.js?v=463c893d"></script>
+<script src="js/entry-map.js?v=061485c4"></script>
+<script src="js/entry-list.js?v=40a58beb"></script>
+<script src="js/sheet-map.js?v=e8397641"></script>
+<script src="js/sheet.js?v=acc44b03"></script>
+<script src="js/login.js?v=23211f1b"></script>
+<script src="js/nav.js?v=22a5b475"></script>
+</body>
+</html>
