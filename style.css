@@ -1,0 +1,346 @@
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; background: #ffffff; color: #1f2328; }
+  button { font-family: inherit; }
+  .view { position: fixed; inset: 0; display: none; flex-direction: column; background: #fff; }
+  .view.on { display: flex; }
+  .head { flex: none; padding: 10px 12px 12px; border-bottom: 1px solid #e3e6ea; display: flex; flex-direction: column; gap: 6px; }
+  .body { flex: 1; overflow-y: auto; padding: 14px 16px 28px; display: flex; flex-direction: column; gap: 18px; }
+  .app { font-size: 14px; color: #555c66; padding: 6px 4px 0; }
+  h1 { margin: 0; padding: 0 4px; font-size: 26px; font-weight: 700; }
+  h2 { margin: 0; font-size: 18px; font-weight: 700; }
+  .sub { padding: 0 4px; font-size: 15px; color: #555c66; }
+  .back { align-self: flex-start; display: flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 12px 0 6px; border: 1px solid #c9cfd6; border-radius: 10px; background: #fff; color: #1f2328; font-size: 17px; cursor: pointer; }
+  .last { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 10px 16px; border: 2px solid #1d4ed8; border-radius: 12px; background: #eef4ff; color: #1d4ed8; text-align: left; cursor: pointer; }
+  .last[hidden] { display: none; }   /* 前回の続きがないときは出さない */
+  .last small { display: block; font-size: 14px; color: #3b4a6b; }
+  .last b { font-size: 20px; }
+  /* 1段目：地図と一覧をタブで切り替える。地図は残りの高さいっぱいに広げる */
+  .tabs { display: flex; border: 1px solid #9aa3ad; border-radius: 12px; overflow: hidden; }
+  .tab { flex: 1; min-height: 48px; border: none; background: #fff; color: #1f2328; font-size: 17px; font-weight: 700; cursor: pointer; }
+  .tab + .tab { border-left: 1px solid #9aa3ad; }
+  .tab.on { background: #1d4ed8; color: #fff; }
+  .panel { display: none; flex: 1; min-height: 0; }
+  .panel.on { display: flex; }
+  #pMap { flex-direction: column; gap: 14px; padding: 14px 12px 12px; }
+  .mapbox { position: relative; flex: 1; min-height: 0; border: 1px solid #d5dae0; border-radius: 12px; background: #f6f8f4; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #emap { position: absolute; inset: 0; }
+  /* 1段目の地図の目印：引いて見ると町名、寄せると番地（#emap の z-ban で切り替え）。大きさを変えるのは中の span（外側の要素は地図の部品が位置を動かすため） */
+  .emk-cho { display: block; padding: 4px 10px; border-radius: 14px; background: rgba(255, 255, 255, .94); border: 1.5px solid #1d4ed8; color: #0b2a7a; font: 700 14px/1.2 -apple-system, "Hiragino Sans", sans-serif; white-space: nowrap; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); cursor: pointer; }
+  .emk-ban { display: flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 7px; border-radius: 15px; background: #fff; border: 2px solid #1d4ed8; color: #1d4ed8; font: 700 13px/1 -apple-system, "Hiragino Sans", sans-serif; white-space: nowrap; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); cursor: pointer; transition: transform .12s; }
+  .emk-ban.sel { background: #1d4ed8; color: #fff; border-color: #0b2a7a; transform: scale(1.2); }
+  #emap.z-ban .emk-cho, #emap:not(.z-ban) .emk-ban { display: none; }
+  .mapmsg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; text-align: center; color: #555c66; font-size: 15px; }
+  .reset { display: none; position: absolute; right: 8px; top: 8px; min-height: 40px; padding: 0 12px; border: 1px solid #9aa3ad; border-radius: 10px; background: #fff; color: #1f2328; font-size: 15px; cursor: pointer; }
+  .reset.on { display: block; }
+  .area { cursor: pointer; }
+  .open { display: none; align-items: center; justify-content: space-between; min-height: 56px; padding: 8px 18px; border: none; border-radius: 12px; background: #1d4ed8; color: #fff; font-size: 20px; font-weight: 700; cursor: pointer; }
+  .open.on { display: flex; }
+  .open > span:first-child { text-align: left; }
+  .open b { display: block; font-size: 19px; }
+  .open small { display: block; margin-top: 2px; font-size: 14px; font-weight: 400; opacity: .92; }
+  .hint { margin: 0; min-height: 56px; display: flex; align-items: center; justify-content: center; padding: 0 12px; border: 1px dashed #c9cfd6; border-radius: 12px; font-size: 15px; color: #555c66; text-align: center; }
+  .groups { display: flex; flex-direction: column; gap: 12px; }
+  .grp { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; border-radius: 12px; background: #f3f5f7; }
+  .grp .name { font-size: 19px; font-weight: 700; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-width: 76px; min-height: 48px; padding: 6px 14px; border-radius: 10px; font-size: 18px; font-weight: 500; border: 1px solid #9aa3ad; background: #fff; color: #1f2328; cursor: pointer; }
+  .chip.on { border: 3px solid #0b2a7a; background: #1d4ed8; color: #fff; }
+  .chip:disabled { border: 1px dashed #b8c0ca; background: #eceef1; color: #5b626b; cursor: default; }
+  .ban { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 14px; border: 1px solid #c9cfd6; border-radius: 12px; background: #fff; color: #1f2328; text-align: left; cursor: pointer; width: 100%; }
+  .ban .lb { flex: 1; font-size: 21px; font-weight: 700; }
+  .ban .pg { width: 112px; display: flex; flex-direction: column; gap: 5px; align-items: flex-end; }
+  .ban .st { font-size: 14px; color: #555c66; }
+  .ban .st.done { color: #166534; font-weight: 700; }
+  .bar { width: 112px; height: 8px; border-radius: 4px; background: #e6e9ed; overflow: hidden; }
+  .bar i { display: block; height: 8px; width: 0; background: #1d4ed8; }
+  .bar i.done { background: #16a34a; }
+  .msg { margin: 20px; text-align: center; color: #555c66; }
+  /* 3段目：地図とリスト。上の固定部分は1行に収める（11/25版と同じくらいの高さ） */
+  .shead { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid #ddd; background: #fff; }
+  .iback { flex: none; min-height: 44px; padding: 0 10px 0 6px; border: 1px solid #c9cfd6; border-radius: 10px; background: #fff; color: #1f2328; font-size: 16px; cursor: pointer; }
+  .stitle { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .stitle b { font-size: 16px; line-height: 1.3; }
+  .stitle b i, .mid .info span { display: inline-block; font-style: normal; margin-right: .8em; }   /* 番地や時間帯が途中で切れないようにする */
+  @media (max-width: 340px) { .stitle b { font-size: 14px; } }
+  .stitle span { font-size: 14px; color: #555c66; }
+  .only { flex: none; font-size: 14px; display: flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; }
+  .only input { width: 22px; height: 22px; margin: 0; accent-color: #1d4ed8; cursor: pointer; }   /* 押しやすい大きさ */
+  .reload.busy { color: #8b949e; }   /* 最新の内容を読んでいる間、↻ を回す（2026-12-23 11:00） */
+  .m-busy .reload.busy { animation: nbspin 1s linear infinite; border-color: transparent; }
+  @keyframes nbspin { to { transform: rotate(360deg); } }
+  .reload { flex: none; width: 44px; height: 44px; border: 1px solid #bbb; border-radius: 10px; background: #fff; color: #1f2328; font-size: 20px; cursor: pointer; }
+  .tools { display: flex; align-items: center; gap: 10px; padding: 0 4px; flex-wrap: wrap; }
+  .tools .count { font-weight: 600; flex: 1; }
+  .tools label { font-size: 15px; display: flex; align-items: center; gap: 4px; }
+  .tools button { font-size: 15px; min-height: 40px; padding: 4px 12px; border: 1px solid #bbb; background: #fff; border-radius: 8px; }
+  #map { flex: 0 0 40%; min-height: 0; }
+  /* 地図とリストの境目：リストが地図の上に乗った板のように見せ、引っぱって動かせることを伝える。帯の厚みは前と同じ18px。
+     上の角を丸め、地図に少し重ねる（重ねた分、地図の角が透けて見える） */
+  #splitter::before { content: ""; width: 40px; height: 5px; border-radius: 3px; background: #9aa3ad; }
+  #splitter.drag::before { background: #1d5fa8; }
+  #scroll { flex: 1; overflow: auto; padding-bottom: 16px; background: #f4f4f5; }
+  /* 長押しで文字が選択されたり、iPhoneの長押しメニューが出たりしないようにする（プルダウンはそのまま使える） */
+  #scroll, .body, .head, .shead { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #list h3 { margin: 14px 12px 6px; font-size: 16px; color: #555; cursor: pointer; padding: 4px 0; }
+  #list h3.sel { color: #1d5fa8; border-left: 4px solid #1d5fa8; padding-left: 6px; }
+  #list .banchi { margin: 18px 12px 0; padding-bottom: 2px; font-size: 12px; font-weight: 700; color: #777; letter-spacing: .05em; border-bottom: 1px solid #ddd; }   /* 番地の見出し（番地が2つ以上あるシートだけ） */
+  #list .banchi + h3 { margin-top: 6px; }
+  .row { display: flex; align-items: center; gap: 8px; margin: 0 8px 6px; padding: 8px 10px; min-height: 56px; background: #fff; border-radius: 8px; border: 1px solid #e2e2e2; }
+  .row.selb { border-color: #1d5fa8; box-shadow: 0 0 0 2px #1d5fa8; }   /* 選択中の行の枠（約3px）。外側に描くので、行の大きさは変わらない */
+  .room, .mid { cursor: pointer; }
+  .room { width: 64px; font-size: 18px; font-weight: 700; flex: none; }
+  .mid { flex: 1; min-width: 0; font-size: 15px; color: #555; }
+  .mid .note { color: #222; font-weight: 600; word-break: break-all; }
+  .mid .note.lang { display: inline-block; background: #444; color: #fff; padding: 0 6px; border-radius: 4px; }
+  .row select { font-size: 16px; padding: 8px 4px; min-width: 136px; border-radius: 6px; border: 1px solid #999; background: #fff; }
+  .s1 { background: #cffafe; } .s2 { background: #d9d2e9; } .s3 { background: #e5e5e5; }
+  .s4 { background: #fecaca; } .s5 { background: #ffd699; } .s6 { background: #b7b7b7; }
+  .row.s6 .room, .row.s6 .mid { color: #666666; }   /* 拒否：テスト用シートと同じ色 */
+  .row.fixed { background: #666666; border-color: #555555; }   /* 備考に「拒」：拒否が確定した行（テスト用シートと同じ色） */
+  .row.fixed .mid, .row.fixed .room, .row.fixed .mid .note { color: #ffffff; }
+  .row.fixed select { background: #808080; color: #ffffff; border-color: #999999; opacity: 1; }
+  .mk { display: flex; flex-direction: column; align-items: center; justify-content: center; background: #fff; color: #222; border: 1.5px solid #555; border-radius: 6px; font: 700 12px/1.1 sans-serif; box-shadow: 0 1px 3px rgba(0,0,0,.35); cursor: pointer; }
+  .mk small { font-size: 10px; font-weight: 400; }
+  .mk.m1 { background: #cffafe; } .mk.m2 { background: #d9d2e9; } .mk.m3 { background: #e5e5e5; }
+  .mk.m4 { background: #fecaca; } .mk.m5 { background: #ffd699; } .mk.m6 { background: #b7b7b7; color: #555555; } .mk.mx { background: #666666; color: #ffffff; }
+  .mk.p1 { background: #dbeafe; } .mk.p2 { background: #93c5fd; }
+  .mk.sel { border: 3px solid #1d5fa8; box-shadow: 0 0 0 3px rgba(29,95,168,.35); }
+  /* 保存中・保存完了などの短い表示 */
+  #toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 10; display: none; width: max-content; max-width: 90%; padding: 10px 18px; border-radius: 24px; background: #1f2328; color: #fff; font-size: 16px; text-align: center; pointer-events: none; }
+  #toast.on { display: block; }
+  /* ===== 動き（マイクロインタラクション）。下の MOTION で個別に止められる。body の m-○○ クラスが付いているときだけ動く ===== */
+  /* タブ：青い背景が滑って移る */
+  .tabs { position: relative; background: #fff; }
+  .tabind { position: absolute; top: 0; bottom: 0; left: 0; width: 50%; background: #1d4ed8; pointer-events: none; }
+  .tabs.right .tabind { transform: translateX(100%); }
+  .tab { position: relative; z-index: 1; background: transparent; }
+  .tab.on { background: transparent; }
+  body.m-tabs .tabind { transition: transform .22s cubic-bezier(.2, .8, .2, 1); }
+  body.m-tabs .tab { transition: color .22s; }
+  body.m-tabs .panel.in-r { animation: nbInR .16s ease-out; }
+  body.m-tabs .panel.in-l { animation: nbInL .16s ease-out; }
+  /* 画面の切り替え：進むときは右から、戻るときは左から、少しずれて現れる */
+  body.m-screens .view.in-r { animation: nbInR .18s ease-out; }
+  body.m-screens .view.in-l { animation: nbInL .18s ease-out; }
+  @keyframes nbInR { from { transform: translateX(16px); opacity: .35; } to { transform: none; opacity: 1; } }
+  @keyframes nbInL { from { transform: translateX(-16px); opacity: .35; } to { transform: none; opacity: 1; } }
+  /* 記録が反映されたとき：地図の目印から輪が1回広がる。リストの行がほんのり光る */
+  .mk .ring { position: absolute; inset: -4px; border: 3px solid #1d4ed8; border-radius: 9px; pointer-events: none; animation: nbRing .6s ease-out forwards; }
+  @keyframes nbRing { from { transform: scale(1); opacity: .9; } to { transform: scale(2.2); opacity: 0; } }
+  .row { position: relative; }
+  .row.held::before { content: ""; position: absolute; inset: 0; border-radius: 8px; background: rgba(0, 0, 0, .06); pointer-events: none; }   /* 長押しが成立した合図 */
+  .row.flash::after { content: ""; position: absolute; inset: 0; border-radius: 8px; background: #1d4ed8; pointer-events: none; animation: nbFlash .5s ease-out forwards; }
+  @keyframes nbFlash { from { opacity: .22; } to { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  /* 地図の権利表記（左下の ⓘ。2026-12-20 08:25 に左上から移した：一般的な地図アプリと同じ場所）。角にくっつけ、半透明の背景で1行に収める。
+     下は、境目の板が地図に8px重なる分だけ上げる */
+  .nbmap .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib.maplibregl-compact { box-sizing: border-box; margin: 0 0 8px 0; min-height: 24px; padding: 0 0 0 24px; border-radius: 0 4px 0 0; background: hsla(0, 0%, 100%, .5); }
+  .nbmap .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib.maplibregl-compact-show { padding: 4px 6px 4px 26px; max-width: calc(100vw - 8px); }
+  .nbmap .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib-inner { font-size: 10.5px; line-height: 16px; }   /* 1行に収まらない狭い端末では、切らずに折り返す（権利表記は読める必要がある） */
+  .nbmap .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib-button { top: auto; bottom: 0; left: 0; width: 24px; height: 24px; border-radius: 0; background-color: transparent; }
+  /* 開け閉めの動き（MOTION.attrib）。閉じているときも中身は置いたまま、ⓘの24pxの四角（左下）だけを見せる（隠れた部分は押しても反応しない） */
+  body.m-attrib .nbmap .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib.maplibregl-compact { padding: 4px 6px 4px 26px; max-width: calc(100vw - 8px); clip-path: inset(calc(100% - 24px) calc(100% - 24px) 0 0 round 0 4px 0 0); transition: clip-path .24s cubic-bezier(.2, .8, .2, 1); }
+  body.m-attrib .nbmap .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib.maplibregl-compact-show { clip-path: inset(0 0 0 0 round 0 4px 0 0); }
+  body.m-attrib .nbmap .maplibregl-ctrl-bottom-left .maplibregl-compact .maplibregl-ctrl-attrib-inner { display: block; opacity: 0; transform: translateX(-10px); transition: opacity .2s, transform .24s cubic-bezier(.2, .8, .2, 1); }
+  body.m-attrib .nbmap .maplibregl-ctrl-bottom-left .maplibregl-compact-show .maplibregl-ctrl-attrib-inner { opacity: 1; transform: none; }
+  /* 読み込み中：くるくる回る輪と文字 */
+  .loading { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 32px 12px; color: #555c66; font-size: 15px; }
+  .loading::before { content: ""; width: 22px; height: 22px; border: 3px solid #d5dae0; border-top-color: #1d4ed8; border-radius: 50%; animation: nbSpin .8s linear infinite; }
+  @keyframes nbSpin { to { transform: rotate(360deg); } }
+  /* 押した手応え：押している間だけ、少し沈む */
+  body.m-press button:not(:disabled), body.m-press .room, body.m-press .mid, body.m-press #list h3 { transition: transform .08s ease-out; }
+  body.m-press button:not(:disabled):active, body.m-press .room:active, body.m-press .mid:active, body.m-press #list h3:active { transform: scale(.97); }
+  /* 進み具合のバーが伸びる */
+  body.m-progress .bar i { transition: width .7s cubic-bezier(.2, .8, .2, 1); }
+  /* 現在地ボタンは指で押せる大きさにする */
+  .nbmap .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group button { width: 44px; height: 44px; }
+  .nbmap .maplibregl-ctrl-bottom-right .maplibregl-ctrl { margin: 0 10px 24px 0; }   /* 境目の板が地図に8px重なる分も空ける */
+  /* ===== 大規模区域（2026-12-19 22:30） ===== */
+  .kinds[hidden] { display: none; }
+  .kinds .tab { min-height: 40px; font-size: 15px; }
+  .emk-ban.dai { max-width: 9.5em; overflow: hidden; text-overflow: ellipsis; font-size: 12px; height: 26px; border-radius: 13px; }
+  .emk-ban.stop { border-color: #8a9099; color: #6b7280; background: #e5e7eb; }   /* 訪問停止の建物：灰色 */
+  .emk-ban.stop.sel { background: #6b7280; color: #fff; border-color: #4b5563; }
+  .caution { color: #dc2626; font-weight: 700; }   /* 建物名に入っている注意書き：赤字でそのまま */
+  .ban .lb .caution { display: block; font-size: 14px; }
+  .ban.stop .lb > span:first-child { color: #6b7280; }
+  .stitle .caution { font-size: 13px; }
+  #list h3.floor { margin-top: 18px; color: #1f2328; }
+  /* 階ごとの開閉（2026-12-21 20:10）：大規模の建物。開いている階の見出しは、上に固定する */
+  #list .fl { margin: 0 0 8px; }
+  #list h3.fh { position: sticky; top: 0; z-index: 2; margin: 0; padding: 0 8px; border: 0; background: #f4f4f5; }
+  body.m-press #list h3.fh:active { transform: none; }
+  .fh button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px 14px 6px 12px; border: 1px solid #c9cfd6; border-radius: 10px; background: #fff; color: #1f2328; font-size: 18px; font-weight: 700; text-align: left; cursor: pointer; }
+  .fh .tri { flex: none; width: 0; height: 0; border-left: 9px solid #555c66; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+  .fh button[aria-expanded="true"] { background: #e9eef6; }
+  .fh button[aria-expanded="true"] .tri { transform: rotate(90deg); }
+  .fh .left { margin-left: auto; font-size: 15px; font-weight: 700; }
+  .fh .left.done { color: #15803d; }
+  .frows { padding-top: 6px; }
+  .frows[hidden] { display: none; }
+  #foldAll { margin-left: auto; min-height: 40px; padding: 0 12px; border: 1px solid #9aa3ad; border-radius: 10px; background: #fff; color: #1f2328; font-size: 14px; cursor: pointer; }
+  #foldAll[hidden] { display: none; }
+  /* オートロック（2026-12-21 20:10）：目次の「大規模」タブの「オートロック」列に書いた建物だけ、小さく出す */
+  .alock { display: inline-block; padding: 0 5px; border: 1px solid #9aa3ad; border-radius: 4px; color: #555c66; font-size: 11px; font-weight: 400; line-height: 16px; white-space: nowrap; }
+  .ban .lb .alock { vertical-align: 2px; }
+  .alock[hidden] { display: none; }
+  /* ===== 入口の画面 C案（2026-12-19 23:35）：上が地図・下が一覧。1段目と2段目を1つの画面にした =====
+     仕様：01_グループ区域\docs\2026-12-19_2335_入口の画面C案_仕様.md */
+  #vTop .ehead { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 12px; min-height: 59px; border-bottom: 1px solid #e3e6ea; }   /* min-height：種類のタブが出る前から同じ高さにし、先に出した地図が下がらないように（2026-12-23 10:45） */
+  #vTop .ehead h1 { flex: 1; min-width: 0; padding: 0; font-size: 20px; }
+  .kinds { flex: none; width: 200px; border-radius: 20px; }
+  .kinds .tab { min-height: 40px; font-size: 14px; }
+  #vTop .mapbox { flex: 0 0 auto; height: 60%; border: none; border-radius: 0; }
+  #vTop.nomap .mapmsg { padding: 54px 12px 4px; font-size: 14px; }   /* 上のボタン（前回の続き・グループの選択）と重ならないように */
+  #vTop.nomap #esplit { display: none; }   /* 地図を読み込めなかったとき：境目は出さず、一覧を広く使う（2026-12-21 21:20） */
+  /* 「全体を表示」（2026-12-19 23:55）：現在地ボタンと同じ大きさ・形のアイコンだけのボタン。現在地ボタンのすぐ上に並べる */
+  .nbmap .maplibregl-ctrl-bottom-right .maplibregl-ctrl.nb-fit { margin-bottom: 10px; }
+  .nb-fit button { display: flex; align-items: center; justify-content: center; }
+  .nb-fit svg { width: 22px; height: 22px; stroke: #333; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  /* グループ（班）の選択（2026-12-19 23:55）：地図の右上に小さく、半透明。中身はグループ名だけ */
+  .gpick { position: absolute; top: 8px; right: 8px; z-index: 3; }
+  .gpick[hidden] { display: none; }
+  .gpick select { -webkit-appearance: none; appearance: none; max-width: 11em; height: 36px; padding: 0 28px 0 12px; border: 1px solid rgba(80, 90, 100, .45); border-radius: 18px;
+    background: rgba(255, 255, 255, .82) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23555c66' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") no-repeat right 11px center;
+    color: #1f2328; font: 600 16px/1 -apple-system, "Hiragino Sans", sans-serif; box-shadow: 0 1px 3px rgba(0, 0, 0, .18); cursor: pointer; text-overflow: ellipsis; }   /* 16px：iPhone で押したときに画面が拡大されない大きさ */
+  .gpick.on select { background-color: rgba(238, 244, 255, .94); border: 2px solid #1d4ed8; color: #0b2a7a; }
+  /* 担当以外の番地・町名：灰色・半透明で、押せない */
+  .emk-ban.off, .emk-cho.off { background: rgba(229, 231, 235, .8); border-color: #a3a9b1; color: #7b828b; box-shadow: none; opacity: .55; pointer-events: none; }
+  /* 絞り込み中の帯（一覧の上） */
+  .gbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; padding: 6px 6px 6px 12px; border-radius: 10px; background: #eef4ff; border: 1px solid #c7d6f5; color: #0b2a7a; font-size: 14px; }
+  .gbar[hidden] { display: none; }
+  .gbar b { font-size: 15px; }
+  .gbar button { flex: none; min-height: 40px; padding: 0 12px; border: 1px solid #9aa3ad; border-radius: 10px; background: #fff; color: #1f2328; font-size: 15px; cursor: pointer; }
+  .gnone { padding: 18px 8px; text-align: center; color: #555c66; font-size: 15px; }
+  #esplit, #splitter { flex: none; height: 18px; margin-top: -8px; display: flex; align-items: center; justify-content: center; background: #f4f4f5; border-top: 1px solid #d5dae0; border-radius: 14px 14px 0 0; box-shadow: 0 -2px 6px rgba(0, 0, 0, .12); cursor: row-resize; touch-action: none; user-select: none; -webkit-user-select: none; z-index: 6; position: relative; }
+  #esplit::before { content: ""; width: 40px; height: 5px; border-radius: 3px; background: #9aa3ad; }
+  #esplit.drag::before { background: #1d5fa8; }
+  #escroll { flex: 1; min-height: 0; overflow-y: auto; background: #f4f4f5; padding: 6px 12px 28px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .epanel { display: flex; flex-direction: column; gap: 12px; }
+  .epanel[hidden] { display: none; }
+  /* 町の一覧（2026-12-21 21:55）：町名を左（4文字分の幅）、丁目を右に横並び。町ごとの枠をやめ、1つの枠を細い線で区切る。
+     押し間違いを防ぐため、上下のボタンの間は12px以上あける */
+  #escroll .groups { gap: 0; padding: 2px 10px; border-radius: 12px; background: #fff; }
+  #escroll .groups > .loading, #escroll .groups > .gnone { padding: 18px 8px; }
+  #escroll .grp { flex-direction: row; align-items: flex-start; gap: 4px; padding: 9px 0; border-radius: 0; background: none; }
+  #escroll .grp + .grp { border-top: 1px solid #e3e6ea; }
+  #escroll .grp .name { flex: none; width: 4.1em; font-size: 17px; line-height: 46px; white-space: nowrap; }
+  #escroll .chips { flex: 1; min-width: 0; gap: 12px 6px; }
+  /* 丁目のボタン（2026-12-21 22:02）：1行に4つ並ぶ幅にそろえる（画面の幅に合わせて変わる。狭い端末では3つ） */
+  #escroll .chip { flex: 0 0 calc((100% - 18px) / 4); min-width: 58px; max-width: 88px; min-height: 46px; padding: 4px 2px; font-size: 17px; white-space: nowrap; }
+  #escroll .chip.wide { flex: 0 0 auto; max-width: none; padding: 4px 14px; }   /* 丁目のない町の「番地を選ぶ」、「4丁目（一部）」のような長い名前 */
+  #escroll .gnote { padding: 8px 0 10px; border-top: 1px solid #e3e6ea; color: #555c66; font-size: 14px; }
+  #escroll .last { min-height: 58px; }
+  .chohead { display: flex; flex-direction: column; gap: 4px; }
+  .chohead .back { min-height: 44px; font-size: 16px; }
+  .chohead h2 { margin: 6px 4px 0; font-size: 22px; }
+  .chohead .sub { font-size: 14px; }
+  .ban.sel { border: 2px solid #1d4ed8; background: #eef4ff; }   /* 地図のピンで選んだ番地 */
+  body.m-tabs .epanel.in-r { animation: nbInR .16s ease-out; }
+  body.m-tabs .epanel.in-l { animation: nbInL .16s ease-out; }
+  .iback { max-width: 9.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* 戻り先の名前が長いとき */
+  /* ===== 2026-12-20 07:45 の版：入口の地図の変更（仕様：01_グループ区域\docs\2026-12-20_0745_入口の地図の変更_仕様.md） ===== */
+  /* 前回の続き：地図の左上の丸いボタン（時計のアイコン。2026-12-20 08:25 に左下から移した：画面を移る操作は、見出しの戻ると同じ左上に）。右上のグループの選択の分を空ける。種類（グループ区域／大規模）ごとに、その種類の前回を出す */
+  .lastbtn { position: absolute; left: 8px; top: 8px; z-index: 3; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 196px); min-height: 44px; padding: 0 14px 0 10px; border: 2px solid #1d4ed8; border-radius: 22px; background: rgba(255, 255, 255, .96); color: #1d4ed8; font-family: inherit; text-align: left; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); cursor: pointer; }
+  .lastbtn[hidden] { display: none; }
+  .lastbtn svg { flex: none; width: 20px; height: 20px; fill: none; stroke: #1d4ed8; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .lastbtn > span { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+  .lastbtn small { font-size: 11px; color: #3b4a6b; }
+  .lastbtn b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* 丁目を選んでいるとき、ほかの丁目の町名・ピンは薄く（押せば、その丁目へ移れる） */
+  .emk-ban.dim, .emk-cho.dim, .emk-dot.dim, .emk-clu.dim { opacity: .4; filter: grayscale(1); box-shadow: none; }
+  /* 大規模：寄ったときは建物を青い丸の点で（文字なし）。押すと名前の吹き出し */
+  .emk-dot { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; cursor: pointer; }
+  .emk-dot i { display: block; width: 16px; height: 16px; border-radius: 50%; background: #1d4ed8; border: 2.5px solid #fff; box-shadow: 0 0 0 1px #0b2a7a, 0 1px 3px rgba(0, 0, 0, .35); transition: transform .12s; }
+  .emk-dot.stop i { background: #8a9099; box-shadow: 0 0 0 1px #4b5563; }   /* 訪問停止の建物：灰色 */
+  .emk-dot.sel i { transform: scale(1.35); box-shadow: 0 0 0 2px #0b2a7a, 0 1px 4px rgba(0, 0, 0, .4); }
+  #emap.z-ban .emk-clu, #emap:not(.z-ban) .emk-dot { display: none; }
+  /* 大規模：引いたときはエリア（町丁目）ごとにまとめた丸（中に建物の数、下に町名） */
+  .emk-clu { display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+  .emk-clu b { display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(29, 78, 216, .92); color: #fff; font: 700 16px/1 -apple-system, "Hiragino Sans", sans-serif; border: 3px solid #fff; box-shadow: 0 0 0 5px rgba(29, 78, 216, .22), 0 1px 4px rgba(0, 0, 0, .3); }
+  /* メンテ中の目印（2026-12-20 23:10）：目次の「メンテ」の列に何か書いてある番地・建物。ごく小さな薄い黄色の点に、細い濃いめの縁。
+     目印の右上に重ねる。文字は出さない（何のメンテかは区域係のメモ。幅広く使えるように）。一覧の行には出さない */
+  .emk-cho, .emk-ban, .emk-clu b, .emk-dot i { position: relative; }
+  em.mdot { position: absolute; top: -3px; right: -3px; display: block; width: 9px; height: 9px; box-sizing: border-box; border-radius: 50%; background: #fde68a; border: 1.5px solid #a16207; pointer-events: none; }
+  .emk-dot i em.mdot { top: -6px; right: -6px; }
+  .emk-clu b em.mdot { top: -3px; right: -3px; }
+  em.mdot.in { position: static; display: inline-block; margin-left: 5px; vertical-align: 2px; }   /* 記録の画面の見出し（番地名・建物名の横） */
+  .emk-clu span { padding: 1px 5px; border-radius: 4px; background: rgba(255, 255, 255, .88); color: #0b2a7a; font: 700 12px/1.3 -apple-system, "Hiragino Sans", sans-serif; white-space: nowrap; }
+  .nb-pop .maplibregl-popup-content { padding: 7px 12px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); font: 700 14px/1.35 -apple-system, "Hiragino Sans", sans-serif; color: #1f2328; max-width: 220px; }
+  .nb-pop .maplibregl-popup-content small { display: block; font-weight: 400; font-size: 12px; color: #dc2626; }
+  /* 会えた数（網羅率）：訪問の青いバーの上に、薄い赤を重ねる。全員に会えたら（完了）緑 */
+  .bar { position: relative; }
+  .bar i.met { position: absolute; left: 0; top: 0; background: #f87171; }
+  /* 道案内（Google マップで現在地からのルート） */
+  .banrow { display: flex; align-items: stretch; gap: 8px; }
+  .banrow .ban { flex: 1; min-width: 0; }
+  .navlink { flex: none; display: flex; align-items: center; justify-content: center; width: 48px; min-height: 48px; border: 1px solid #c9cfd6; border-radius: 12px; background: #fff; color: #1d4ed8; text-decoration: none; }
+  .navlink svg { width: 24px; height: 24px; fill: none; stroke: #1d4ed8; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .shead .navlink { width: 44px; min-height: 44px; border-radius: 10px; }
+  .navlink[hidden] { display: none; }
+  /* 大規模の記録の画面：見出しは建物名だけ（長い名前は切る）。注意書きは1行 */
+  /* 記録の画面の見出し（2026-12-20 08:15）：高さを最低限に。題は番地名（大規模は建物名）だけを1行で、長いときは「…」。
+     町名・訪問の数・注意書きは、リストのいちばん上の行へ移した */
+  .stitle b { display: block; font-size: 16px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lsum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 8px 12px 2px; font-size: 14px; color: #555c66; }
+  .lsum #lsCho { font-weight: 700; color: #1f2328; }
+  .lsum .caution { flex-basis: 100%; font-size: 13px; }
+  .lsum .caution:empty { display: none; }
+  #vSheet.dai #count { display: none; }   /* 大規模は訪問の数を出さない（12/20 07:07 の決定） */
+  #backBanchi { width: 44px; padding: 0; font-size: 24px; line-height: 1; }
+  #vTop .ehead #backTop { margin-right: auto; }
+  #vTop .ehead #backTop[hidden], #vTop .ehead h1[hidden] { display: none; }
+  @media (max-width: 340px) { .stitle b { font-size: 14px; } }
+  /* ===== 集合場所の公園（2026-12-22 22:00。仕様：01_グループ区域\docs\2026-12-22_2200_公園の表示_仕様.md） =====
+     木のボタン → 同じ緑の見出しの公園リストが下から出る → 選ぶと、その公園だけを地図に出す。緑が見えている間は公園 */
+  .nbmap .maplibregl-ctrl-bottom-right .maplibregl-ctrl.nb-park { margin-bottom: 18px; }   /* 押し間違いを防ぐため、「全体を表示」との間を広めに */
+  .nb-park button { display: flex; align-items: center; justify-content: center; }
+  .nb-park svg { width: 24px; height: 24px; fill: #333; }
+  .nb-park button.on, .nb-park button.on:hover { background-color: #15803d; border-radius: 4px; }
+  .nb-park button.on svg { fill: #fff; }
+  .nb-park.low:not(.sel) { display: none; }   /* 地図が低くて、右上のグループの選択とぶつかるとき */
+  /* 公園を選んでいる間は、選択を外せるように木のボタンを残し、代わりに「全体を表示」を隠す（2026-12-23 15:22） */
+  .nbmap .maplibregl-ctrl-bottom-right .maplibregl-ctrl.nb-park.low.sel { margin-bottom: 10px; }
+  #emap.pklow .nb-fit { display: none; }
+  .epk { z-index: 1; pointer-events: none; }   /* 町名・番地・建物より手前。下の町名・番地は押せるまま */
+  .nb-pop { z-index: 2; }
+  .emk-park { display: flex; flex-direction: column; align-items: center; }
+  .emk-park i { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: #15803d; border: 2px solid #0b2a7a; box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
+  .emk-park svg { width: 24px; height: 24px; fill: #fff; }
+  .emk-park b { margin-top: 2px; padding: 1px 6px; border-radius: 4px; background: rgba(255, 255, 255, .94); color: #14532d; font: 700 13px/1.35 -apple-system, "Hiragino Sans", sans-serif; white-space: nowrap; }
+  /* 公園リスト（下から出るシート） */
+  .pkdim { position: absolute; inset: 0; z-index: 7; background: rgba(0, 0, 0, .18); visibility: hidden; }
+  .pksheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 9; display: flex; flex-direction: column; max-height: 80%; background: #f0fdf4; border-radius: 16px 16px 0 0; overflow: hidden; transform: translateY(105%); visibility: hidden; transition: transform .25s cubic-bezier(.2, .8, .2, 1), visibility .25s; }
+  #vTop.pkopen .pkdim { visibility: visible; }
+  #vTop.pkopen .pksheet { transform: none; visibility: visible; }
+  /* リストを出している間、押した木のボタンは暗くしない（同じ緑のリストとつながって見えるように）。横のボタンは押せない */
+  #vTop.pkopen #emap .maplibregl-ctrl-bottom-right { z-index: 8; }
+  #vTop.pkopen #emap .maplibregl-ctrl-bottom-right .maplibregl-ctrl:not(.nb-park) { filter: brightness(.82); pointer-events: none; }
+  .pkhead { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; background: #15803d; color: #fff; }
+  .pkhead svg { flex: none; width: 24px; height: 24px; fill: #fff; }
+  .pkhead h2 { flex: 1; min-width: 0; font-size: 18px; color: #fff; }
+  .pkhead button { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: #fff; color: #1f2328; font-size: 16px; cursor: pointer; }
+  .pkgrid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px 12px calc(16px + env(safe-area-inset-bottom)); }
+  /* 高さは46のまま、上に小さくよみ、下に名前（「公園」を省く）と町名（2026-12-23 10:20。似た名前の見分けのため） */
+  .pkgrid button { min-height: 46px; padding: 2px 3px; border: 1px solid #86b897; border-radius: 10px; background: #fff; color: #1f2328; font-size: 18px; line-height: 1.2; cursor: pointer; }
+  .pkgrid small { display: block; font-size: 12px; line-height: 1.15; color: #4b5563; }
+  .pkgrid em { display: inline-block; font-size: 13px; font-style: normal; font-weight: 400; color: #14532d; white-space: nowrap; }
+  .pkgrid button.sel small, .pkgrid button.sel em { color: #fff; }
+  .pkgrid button.sel { background: #15803d; border-color: #15803d; color: #fff; font-weight: 700; }
+  /* 選んだ公園の行：地図と一覧の間に1行だけ（一覧をスクロールしても見える） */
+  .parkrow { flex: none; display: flex; align-items: center; gap: 8px; padding: 2px 12px 8px; background: #f4f4f5; }
+  .parkrow[hidden] { display: none; }
+  .parkrow > span { flex: 1; min-width: 0; display: flex; align-items: center; min-height: 48px; padding: 4px 12px; border: 2px solid #15803d; border-radius: 12px; background: #f0fdf4; color: #14532d; font-size: 18px; font-weight: 700; flex-wrap: wrap; }
+  .parkrow em { font-size: 14px; font-style: normal; font-weight: 400; white-space: nowrap; }   /* 町名（2026-12-23 10:20） */
+  /* ログインの画面（GitHub版） */
+  .lg { position: fixed; inset: 0; z-index: 50; overflow-y: auto; background: #f3f5f7; }
+  .lg[hidden], .lg [hidden], .lgout[hidden] { display: none; }
+  .lgbox { max-width: 420px; margin: 0 auto; padding: 56px 24px 40px; font-size: 17px; line-height: 1.7; }
+  .lgbox p { margin: 14px 4px; }
+  .lgbox ul { margin: 0 0 18px; padding: 12px 14px 12px 32px; border-radius: 12px; background: #fff; font-size: 16px; }
+  .lgbox button { display: block; width: 100%; min-height: 56px; margin: 12px 0 0; border: none; border-radius: 12px; background: #1d4ed8; color: #fff; font-size: 18px; font-weight: 700; cursor: pointer; }
+  .lgbox button:disabled { opacity: .55; }
+  .lgbox button.alt { min-height: 48px; border: 1px solid #9aa3ad; background: #fff; color: #1f2328; font-size: 16px; font-weight: 500; }
+  #lgNote { color: #a33412; }
+  .lgout { align-self: center; min-height: 44px; margin: 6px 0 0; padding: 0 16px; border: none; background: none; color: #555c66; font-size: 15px; text-decoration: underline; cursor: pointer; }
