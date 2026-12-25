@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NB区域アプリ管理ツール</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<main>
+<h1>NB区域アプリ管理ツール</h1>
+<p>「NB区域アプリ」で使うGoogleスプレッドシートを、管理者がまとめて整えるための道具です。使うのは管理者だけです。アプリを使うメンバーが、この道具を開いたり許可したりすることはありません。</p>
+
+<h2>できること</h2>
+<ul>
+<li>区域のシートの一覧（目次）を作り、進み具合を書き込む</li>
+<li>区域のシートに、訪問日と時間帯を自動で入れるしくみを付ける。選択肢と色分けもそろえる</li>
+<li>見出しなどを、まちがって書き換えないように保護する</li>
+<li>シートの形がくずれていないかを調べる</li>
+<li>アプリの利用者数、実行の回数、失敗の件数を調べ、管理者へメールで知らせる</li>
+</ul>
+
+<h2>Googleの許可を使う理由</h2>
+<ul>
+<li><b>Googleスプレッドシート：</b>目次と区域のシートを読み、上の作業の結果を書き込みます。</li>
+<li><b>Googleドライブ：</b>区域のシートと地図のデータを探し、目次や控えのファイルを作ります。</li>
+<li><b>Apps Scriptのプロジェクト：</b>訪問日を自動で入れるしくみを、区域のシートに付けます。</li>
+<li><b>外部サービスへの接続：</b>Googleの Apps Script API を呼び出すためだけに使います。</li>
+<li><b>自動実行の予約：</b>時間のかかる作業の続きと、毎日・毎週の確認を、決めた時刻に動かします。</li>
+<li><b>実行の記録と利用状況：</b>アプリの利用者数、実行の回数、失敗の件数を数えます。だれが使ったかは分かりません。</li>
+<li><b>メールの送信：</b>確認の結果を管理者へ送ります。メールを読むことはありません。</li>
+<li><b>メールアドレス：</b>道具を動かしている管理者を、シートの保護から外れないようにし、お知らせの宛先にします。</li>
+</ul>
+<p>Googleの許可の画面には「すべてのスプレッドシート」「ドライブのすべてのファイル」のように出ます。この道具が使うのは、NB区域アプリに関わるファイルだけです。</p>
+
+<h2>使い始めるには</h2>
+<p>管理者だけが使う道具なので、このページからは始められません。</p>
+
+<p><a href="admin-privacy.html">プライバシーポリシー</a></p>
+</main>
+</body>
+</html>
