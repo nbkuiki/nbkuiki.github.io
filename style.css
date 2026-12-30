@@ -344,3 +344,11 @@
   .lgbox button.alt { min-height: 48px; border: 1px solid #9aa3ad; background: #fff; color: #1f2328; font-size: 16px; font-weight: 500; }
   #lgNote { color: #a33412; }
   .lgout { align-self: center; min-height: 44px; margin: 6px 0 0; padding: 0 16px; border: none; background: none; color: #555c66; font-size: 15px; text-decoration: underline; cursor: pointer; }
+  /* 準備中の区域（2026-12-30）：見るだけ。「準備中」の文字と点線の枠で、使える区域と見分ける */
+  .chip.wait { line-height: 1.15; color: #555c66; }
+  .chip.wait small { display: block; font-size: 11px; font-weight: 400; }
+  .emk-ban.wait:not(.sel), .emk-cho.wait { border: 1px dashed #555c66; background: #f3f4f6; color: #555c66; }
+  .wtag { display: inline-block; margin-left: 6px; padding: 1px 6px; border: 1px dashed #555c66; border-radius: 6px; background: #f3f4f6; color: #555c66; font-size: 12px; font-weight: 400; vertical-align: middle; }
+  .waitnote { padding: 8px 12px; background: #f3f4f6; border-bottom: 1px solid #e3e6ea; color: #333a44; font-size: 14px; line-height: 1.5; }
+  .mk.wtmp { color: #333a44; } .mk.wtmp:not(.sel) { border: 2px dashed #555c66; }
+  .mk.wdone { background: #1a73e8; color: #fff; }

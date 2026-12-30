@@ -62,9 +62,25 @@ var SERVER = (function () {
       var col = columnsFull_(t.v[0] || []);
       if (p) { p = table(p); if (p.H >= 2) pos = positionMap_(p.raw(), p.v); }
       var out = areaRows_(t.v, col, pos), lists = [];
+      if (it.wait) return { rows: out.rows, pos: out.pos, hint: out.hint, multi: out.multi, center: it.center, options: [], placed: placedOf(p) };   // 準備中：見るだけ。進み具合には数えない
       for (var r = 1; r < t.H; r++) { var l = listOf(t.at(r, col['訪問状況'])); if (l) lists.push(l); }
       report(['=', 'g', it.id, countList_(t.v)]);   // 開いたついでに数え直して、みんなの進み具合に知らせる
       return { rows: out.rows, pos: out.pos, hint: out.hint, multi: out.multi, center: it.center, options: listOptionsFrom_(lists) };
+    });
+  }
+  // 準備中の区域の位置合わせの状況（2026-12-30）。「更新者」が「住所データ」で始まる行は、住所から付けた仮の位置なので、まだに数える
+  var TEMP_BY = '住所データ';
+  function placedOf(p) {   // p：位置のタブの表。位置合わせが済んだ建物の手がかり → 位置
+    if (!p || p.H < 2) return {};
+    var by = headIndex_(p.v[0])['更新者'];
+    function own(v) { return v.filter(function (_, r) { return r === 0 || by === undefined || p.v[r][by].indexOf(TEMP_BY) !== 0; }); }
+    return positionMap_(own(p.raw()), own(p.v));
+  }
+  function places(it) {   // 一覧に出す数：{ done, total }（建物の数）
+    return readArea(it.id, true).then(function (res) {
+      var t = table(byTitle(res, NB_SHEET)), p = byTitle(res, POSITION_SHEET), out = areaRows_(t.v, columnsFull_(t.v[0] || []), placedOf(p && table(p))), seen = {};
+      out.rows.forEach(function (r) { seen[r.key] = true; });
+      return { done: Object.keys(out.pos).length, total: Object.keys(seen).length };
     });
   }
   function floorFields(rule) { return '?fields=' + gridFields('formattedValue' + (rule ? ',' + RULE : '')); }
@@ -123,6 +139,7 @@ var SERVER = (function () {
     var status = nbNorm_(value);
     return Promise.resolve().then(function () {
       rule(function () {
+        if (it.wait) throw new Error('準備中の区域には、まだ記録できません');
         if (!dai && NB_OPTIONS.indexOf(status) < 0) throw new Error('不正な訪問状況です');
         if ((dai && !D_FLOOR_TAB.test(tab)) || !(row > headRow)) throw new Error(CHANGED_MESSAGE);
       });
@@ -175,6 +192,8 @@ var SERVER = (function () {
     progressAll: function (ok) { done(Promise.resolve(begun || { g: {}, d: {} }), ok); },
     // 進み具合：{ id: { done, total, fixed, met, base } }。kind：'g'（グループ区域）・'d'（大規模）。cachedOnly：とっておいた分だけ
     progress: function (kind, ids, cachedOnly, ok, ng) { done(progress(kind, ids, cachedOnly), ok, ng); },
+    // 準備中の区域の、位置合わせが済んだ建物の数：{ done, total }
+    places: function (it, ok, ng) { done(places(it), ok, ng); },
     // 1つの区域・建物の部屋の一覧：{ rows, pos, hint, options, center, skipped }
     open: function (it, ok, ng) { done(isD(it) ? openBuilding(it) : openArea(it), ok, ng); },
     // 訪問状況の保存：{ date, band }。シートの行がずれていたら保存しない

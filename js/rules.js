@@ -75,7 +75,9 @@ function indexItems_(v) {
   var items = [];
   for (var r = 1; r < v.length; r++) {
     var row = v[r];
-    if (get(row, '対象') !== '○' || !get(row, 'スプレッドシートID')) continue;
+    // 「準備中」（2026-12-30）：画面には出すが、見るだけ（記録はできない）。今の版（App.gs）は「○」だけを出す
+    var wait = get(row, '対象') === '準備中';
+    if ((get(row, '対象') !== '○' && !wait) || !get(row, 'スプレッドシートID')) continue;
     var p = parseName_(get(row, '区域名'));
     if (get(row, '町丁目')) p.cho = norm_(get(row, '町丁目'));   // 目次で町丁目を手で直したとき
     if (get(row, '表示名')) p.label = get(row, '表示名');        // 目次で番地の表示を手で決めたとき
@@ -85,14 +87,14 @@ function indexItems_(v) {
       folder: norm_(get(row, 'グループ')),   // 目次の「グループ」の列＝区域（フォルダ名）。担当グループとの結びつけに使う
       // メンテ中（2026-12-20 23:10）：目次の「メンテ」の列に何か書いてある番地。中身（メモ）は画面に送らない
       maint: get(row, MAINT_COL) !== '',
-      posv: get(row, '位置済み') });   // 点検（checkSheets）が書く位置合わせの進み具合。位置合わせの画面だけで使う
+      wait: wait, posv: get(row, '位置済み') });   // 点検（checkSheets）が書く位置合わせの進み具合。位置合わせの画面だけで使う
   }
   items.sort(function (a, b) {
     var na = (a.label.match(/^\d+/) || [a.n])[0], nb = (b.label.match(/^\d+/) || [b.n])[0];
     return (a.cho < b.cho ? -1 : a.cho > b.cho ? 1 : 0) || (na - nb) || (a.label < b.label ? -1 : 1);
   });
   // 1項目の上限（100KB）に近いので、並べ替えのあとに要らないもの・空のものは省く（2026-12-23 11:00）
-  items.forEach(function (it) { delete it.n; delete it.suf; if (!it.maint) delete it.maint; if (!it.posv) delete it.posv; });
+  items.forEach(function (it) { delete it.n; delete it.suf; if (!it.maint) delete it.maint; if (!it.wait) delete it.wait; if (!it.posv) delete it.posv; });
   return items;
 }
 

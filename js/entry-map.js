@@ -40,7 +40,7 @@ var EntryMap = (function () {
   function hasSize() { var e = $('emap'); return e.clientWidth > 0 && e.clientHeight > 0; }
   function fitAll(animate) {   // 区域の全体（位置のある番地がすべて入る範囲）
     if (!map) return;
-    var l = placed().filter(function (it) { return !isOff(it); });   // グループを選んでいるときは、担当の範囲
+    var l = placed().filter(function (it) { return !isOff(it) && !it.wait; });   // グループを選んでいるときは、担当の範囲。準備中の区域は入れない
     if (!l.length) l = placed();
     if (!l.length) { map.jumpTo({ center: lngLat(MAP_CONFIG.center), zoom: 14 }); return; }
     map.fitBounds(boundsOf(l), { padding: { top: 56, bottom: 40, left: 64, right: 64 }, maxZoom: 16, duration: animate && MOTION.areaZoom ? 300 : 0 });   // 町名のラベルが端で切れないよう、左右を広めに空ける
@@ -71,9 +71,10 @@ var EntryMap = (function () {
       } else {
         s = el('span', 'emk-ban' + (isOff(it) ? ' off' : '') + (picked === it ? ' sel' : ''), banLabel(it));
       }
+      if (it.wait) s.classList.add('wait');   // 準備中：点線の枠
       if (curCho && it.cho !== curCho) s.classList.add('dim');
       if (it.maint) (mode === 'd' ? s.firstChild : s).appendChild(maintDot());   // メンテ中：右上に黄色い点
-      s.setAttribute('role', 'button'); s.setAttribute('aria-label', it.cho + ' ' + it.label + (it.maint ? '（メンテ中）' : ''));
+      s.setAttribute('role', 'button'); s.setAttribute('aria-label', it.cho + ' ' + it.label + (it.wait ? '（準備中）' : it.maint ? '（メンテ中）' : ''));
       w.appendChild(s); it._mk = s;
       w.addEventListener('click', function (e) { e.stopPropagation(); pickBan(it); });
       marks.push(new maplibregl.Marker({ element: w, anchor: 'center' }).setLngLat(lngLat(it.center)).addTo(map));
@@ -89,7 +90,7 @@ var EntryMap = (function () {
         s.setAttribute('aria-label', (cho || '町名なし') + '：建物 ' + n + ' 件。押すと寄ります');
       } else {
         var off = l.every(isOff);   // 担当の番地が1つもない町は、町名も灰色に
-        s = el('span', 'emk-cho' + (off ? ' off' : ''), cho || '町名なし');
+        s = el('span', 'emk-cho' + (off ? ' off' : '') + (l.every(function (x) { return x.wait; }) ? ' wait' : ''), cho || '町名なし');
         s.setAttribute('aria-label', (cho || '町名なし') + 'へ寄る');
       }
       if (curCho && cho !== curCho) s.classList.add('dim');

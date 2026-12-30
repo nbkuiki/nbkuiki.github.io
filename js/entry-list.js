@@ -1,7 +1,7 @@
 function drawGroups() {
   if (KIND === 'd') { drawGroupsD(); return; }
   var box = $('groups'); box.innerHTML = '';
-  var known = {}, waiting = false;   // waiting：準備中（データのない丁目）があるか
+  var known = {}, waiting = false, looking = false;   // waiting：準備中（データのない丁目）があるか。looking：準備中だが、見るだけならできる丁目があるか
   var chip = function (town, c) {
     var full = town + c.replace(/（[^）]*）/g, ''); known[full] = true; // 「4丁目（一部）」は、括弧を取った「4丁目」のデータを指す
     var has = !!BYCHO[full];
@@ -9,6 +9,7 @@ function drawGroups() {
     var b = el('button', 'chip' + (c && c.length <= 4 ? '' : ' wide') + (ST.picked === full ? ' on' : ''), c || '番地を選ぶ');   // 丁目のない町は、左に町名、右に「番地を選ぶ」
     b.setAttribute('aria-label', full + (has ? '' : '（準備中）'));
     b.disabled = !has; if (!has) waiting = true;
+    if (has && BYCHO[full].every(function (it) { return it.wait; })) { b.classList.add('wait'); b.appendChild(el('small', '', '準備中')); b.setAttribute('aria-label', full + '（準備中。見るだけ）'); looking = true; }
     if (has) b.addEventListener('click', function () { ST.picked = full; openCho(full); });
     return b;
   };
@@ -34,6 +35,7 @@ function drawGroups() {
     grp.appendChild(chips); box.appendChild(grp);
   }
   if (waiting) box.appendChild(el('div', 'gnote', '灰色は準備中です'));
+  if (looking) box.appendChild(el('div', 'gnote', '「準備中」とある丁目は、見るだけで記録はできません'));
   if (teamOn() && !box.children.length) box.appendChild(el('div', 'gnone', '「' + TEAM + '」の担当区域は、まだ登録されていません'));
 }
 
@@ -74,6 +76,7 @@ function openCho(cho, opt) {
     var b = el('button', 'ban' + (it.stop ? ' stop' : ''));
     b.setAttribute('data-id', it.id);
     var lb = el('span', 'lb'); lb.appendChild(el('span', '', it.label));
+    if (it.wait) lb.firstChild.append(' ', el('span', 'wtag', '準備中'));
     if (it.lock) lb.firstChild.append(' ', el('span', 'alock', 'オートロック'));
     if (it.caution) lb.appendChild(el('span', 'caution', it.caution));
     b.appendChild(lb);
@@ -129,6 +132,9 @@ function progNext() {
 function loadProgress(items, parts) {
   var seen = {}, d = KIND === 'd', run = ++progRun;   // run：別の町を開いたら、前の町の分は捨てる
   progQueue = [];
+  var waits = items.filter(function (x) { return x.wait; }); items = items.filter(function (x) { return !x.wait; });
+  loadPlaces(waits, parts, run, !items.length);
+  if (!items.length) return;
   function call(ids, cachedOnly, ok, ng) { SERVER.progress(d ? 'd' : 'g', ids, cachedOnly, ok, ng); }
   function put(res) {
     var ids = Object.keys(res); if (!ids.length) return;
@@ -168,6 +174,28 @@ function loadProgress(items, parts) {
       put(res); rest(ids.filter(function (id) { return !res[id]; }));
     }, function () { if (run === progRun) rest(ids); });   // まとめてもらえなかったときは、全部を読みに行く
   })(all.slice(k, k + PROG_CACHED));
+}
+// 準備中の区域（2026-12-30）：訪問の数の代わりに、位置合わせが済んだ建物の数を出す。only：この町が準備中の番地だけのとき、見出しに合計も出す
+function loadPlaces(list, parts, run, only) {
+  var sum = { done: 0, total: 0 };
+  if (list.length && only) $('bSum').textContent = '準備中です（見るだけ）';
+  list.forEach(function (it) {
+    var ui = parts[it.id];
+    progQueue.push(function () {
+      function end() { progBusy--; progNext(); }
+      SERVER.places(it, function (p) {
+        try {
+          if (run !== progRun) return;
+          ui.st.textContent = p.total ? '位置 ' + p.done + '／' + p.total : '—';
+          ui.fill.style.width = (p.total ? Math.round(p.done / p.total * 100) : 0) + '%';
+          ui.fill.className = p.total && p.done >= p.total ? 'done' : '';
+          sum.done += p.done; sum.total += p.total;
+          if (only) $('bSum').textContent = '準備中です（見るだけ）　位置合わせ ' + sum.done + '／' + sum.total;
+        } finally { end(); }
+      }, function () { if (run === progRun) ui.st.textContent = '読めません'; end(); });
+    });
+  });
+  progNext();
 }
 $('backTop').addEventListener('click', function () { NAV.back({ v: 'top' }); });
 

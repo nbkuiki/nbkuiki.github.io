@@ -8,6 +8,8 @@ function openSheet(it, from, push) {
   // 見出しは番地名（大規模は建物名）だけを1行で。長いときは文字数で切り、はみ出す分は「…」（2026-12-20 08:15）
   $('sTitle').textContent = shortName(it.label); $('sTitle').title = it.label + (it.maint ? '（メンテ中）' : '');
   if (it.maint) $('sTitle').appendChild(maintDot(true));   // メンテ中：見出しの番地名・建物名の横に黄色い点（2026-12-20 23:10）
+  if (it.wait) $('sTitle').appendChild(el('span', 'wtag', '準備中'));
+  $('vSheet').classList.toggle('wait', !!it.wait);
   $('lsLock').hidden = !it.lock; $('foldAll').hidden = true; delete FOLDS[it.id];   // 開き直すたびに、はじめに開く階を決め直す
   $('lsCho').textContent = it.cho;   // 町名は、リストのいちばん上の行に
   $('lsCau').textContent = it.caution || '';   // 大規模の注意書き（赤字）も、リストのいちばん上の行に
@@ -47,7 +49,7 @@ function saveEnd(id) {
 function busy(on) { $('reload').classList.toggle('busy', on); $('reload').setAttribute('aria-busy', on ? 'true' : 'false'); }
 
 function prepData(it, d) {   // サーバーの答えを、画面で使う形に
-  var m = { t: Date.now(), rows: d.rows, pos: d.pos || {}, hint: d.hint || {}, options: d.options || OPTIONS, center: d.center, skipped: d.skipped || [] };
+  var m = { t: Date.now(), rows: d.rows, pos: d.pos || {}, hint: d.hint || {}, options: d.options || OPTIONS, center: d.center, skipped: d.skipped || [], placed: d.placed };
   if (isD(it)) {   // 大規模：1棟の全階を1つの一覧に。建物の目印は1つ（手がかり 'B'）。行は { tab:階のタブ, row, room, status, date, band }
     m.pos = it.center ? { B: it.center } : {};
     m.rows.forEach(function (r) {
@@ -75,7 +77,7 @@ function fetchData(it, ok, ng) {
 }
 function rowId(r) { return (r.tab || '') + '|' + r.row + '|' + r.key + '|' + r.room; }
 function sig(m) {   // 画面に出る内容が同じかを比べるための文字
-  return JSON.stringify([m.pos, m.hint, m.options, m.skipped, m.rows.map(function (r) { return [r.tab, r.row, r.no, r.key, r.area, r.building, r.type, r.room, r.note, r.status, r.date, r.band]; })]);
+  return JSON.stringify([m.pos, m.hint, m.options, m.skipped, m.placed, m.rows.map(function (r) { return [r.tab, r.row, r.no, r.key, r.area, r.building, r.type, r.room, r.note, r.status, r.date, r.band]; })]);
 }
 function keepMem(it, m) {
   MEM[it.id] = m; PROG[it.id] = countRows(m.rows);
@@ -111,7 +113,7 @@ $('list').addEventListener('focusout', function () { setTimeout(flushLater, 0); 
 document.addEventListener('pointerdown', function (e) { if (LATER && e.target.tagName !== 'SELECT') setTimeout(flushLater, 0); }, true);
 
 function showData(it, m) {
-  POS = m.pos; HINT = m.hint; rows = m.rows; if (m.center) CENTER = m.center;
+  POS = m.pos; HINT = m.hint; PLACED = m.placed || {}; rows = m.rows; if (m.center) CENTER = m.center;
   AREA_OPTIONS = m.options;   // この区域のシートのプルダウンにある選択肢だけを出す
   var first = isD(it) && !FOLDS[it.id];
   render();
@@ -184,8 +186,8 @@ function drawMarkers() {
     var act = g.rows.filter(function (r) { return !isFixed(r); });   // 拒否確定の行は数えない
     var d = act.filter(function (r) { return r.status !== '未'; }).length;
     return { key: g.key, no: g.no, ll: ll,
-      cls: multi ? (!act.length ? 'mx' : d === 0 ? 'p0' : d === act.length ? 'p2' : 'p1') : isFixed(g.rows[0]) ? 'mx' : 'm' + OPTIONS.indexOf(g.rows[0].status),
-      w: multi ? 44 : 28, h: multi ? 34 : 28, sub: multi && act.length ? d + '/' + act.length : '',
+      cls: ST.item.wait ? (PLACED[g.key] ? 'wdone' : 'wtmp') : multi ? (!act.length ? 'mx' : d === 0 ? 'p0' : d === act.length ? 'p2' : 'p1') : isFixed(g.rows[0]) ? 'mx' : 'm' + OPTIONS.indexOf(g.rows[0].status),
+      w: multi ? 44 : 28, h: multi ? 34 : 28, sub: multi && act.length && !ST.item.wait ? d + '/' + act.length : '',
       onPick: function () { pickNo(g.key, true); } };
   });
   MapView.draw(gs, sel);
@@ -318,6 +320,11 @@ function render() {
   var act = rows.filter(function (r) { return !isFixed(r); });   // 拒否確定の行は数えない
   var done = act.filter(function (r) { return r.status !== '未'; }).length;
   $('count').textContent = '訪問 ' + done + '／' + act.length;   // 一覧と同じ書き方（2026-12-20 08:15）
+  if (ST.item.wait) {   // 準備中（2026-12-30）：位置合わせの状況を出し、記録はできないようにする
+    var gs = groupsOf(), ok = gs.filter(function (g) { return PLACED[g.key]; }).length;
+    $('count').textContent = '位置 ' + ok + '／' + gs.length;
+    box.appendChild(el('div', 'waitnote', '準備中の区域です。見るだけで、記録はできません。' + (ok < gs.length ? '地図の点線の建物は、まだ仮の位置です。' : '位置合わせは終わっています。')));
+  }
   var lastKey = null, lastArea = null, shown = 0, fold = foldOn(), into = box;   // into：部屋の行を入れる場所（開閉があるときは、その階の箱）
   rows.forEach(function (r) {
     if (only && !r.keep && (r.status !== '未' || isFixed(r))) return;   // 未のみ：拒否確定の行も出さない
@@ -355,7 +362,7 @@ function render() {
     s.setAttribute('aria-label', (r.room || r.no) + ' の訪問状況');
     var opts = AREA_OPTIONS.indexOf(r.status) < 0 ? [r.status].concat(AREA_OPTIONS) : AREA_OPTIONS;
     opts.forEach(function (o) { var op = el('option', '', o); op.value = o; if (o === (r.pending || r.status)) op.selected = true; s.appendChild(op); });
-    s.disabled = !!r.pending || fixed;   // 拒否が確定した行は、アプリからは変えられない
+    s.disabled = !!r.pending || fixed || !!ST.item.wait;   // 拒否が確定した行は、アプリからは変えられない
     s.addEventListener('change', function () { save(r, s); });
     row.appendChild(s);
     into.appendChild(row);
@@ -369,6 +376,7 @@ function render() {
 var saving = 0, RETRY_WAIT = [1500, 4000];   // 失敗したとき、自動でやり直すまでの待ち時間（2回まで）
 function save(r, s) {
   var it = ST.item, value = s.value;
+  if (it.wait) return;   // 準備中：記録しない
   r.pending = value; s.disabled = true; saving++; saveBegin(it.id);
   toast('保存中…');
   function finish() { saving--; delete r.pending; saveEnd(it.id); }

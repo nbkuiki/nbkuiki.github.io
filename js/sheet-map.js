@@ -1,5 +1,5 @@
 // ===== 3段目：地図とリスト（2026-12-01 の画面をもとに、選んだ区域に記録できるようにした） =====
-var rows = [], sel = null, POS = {}, HINT = {}, CENTER = MAP_CONFIG.center, SCALE = 0.5, markerPos = {}, mapStarted = false;
+var rows = [], sel = null, POS = {}, HINT = {}, PLACED = {}, CENTER = MAP_CONFIG.center, SCALE = 0.5, markerPos = {}, mapStarted = false;
 
 function toLL(x, y) {
   var dx = (x - 180) * SCALE, dy = (y - 118) * SCALE;
